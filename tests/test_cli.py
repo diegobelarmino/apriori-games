@@ -16,6 +16,8 @@ def test_resumo(capsys):
     assert "oficial (suporte .35):" in saida
     assert "maior lift:" in saida
     assert "holdout:" in saida
+    assert "multiplos splits:" in saida
+    assert "recomendacao hit@5:" in saida
 
 
 def test_relatorio_sem_figuras(tmp_path: Path, capsys):
@@ -26,6 +28,8 @@ def test_relatorio_sem_figuras(tmp_path: Path, capsys):
             "--sem-figuras",
             "--n-simulacoes",
             "5",
+            "--n-splits",
+            "3",
             "--saida",
             str(destino),
         ]

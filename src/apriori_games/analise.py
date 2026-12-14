@@ -9,9 +9,11 @@ import pandas as pd
 
 from . import cestas as modulo_cestas
 from . import experimentos, nulo, perfil, regras
+from . import recomendacao as modulo_recomendacao
 from . import validacao as modulo_validacao
 from .dados import DadosGames, carregar
 from .experimentos import ResultadoOficial
+from .recomendacao import ResultadoRecomendacao
 from .validacao import ResultadoValidacao
 
 
@@ -34,6 +36,9 @@ class Analise:
     nulo_simulacao: pd.DataFrame
     nulo_resumo: pd.DataFrame
     validacao: ResultadoValidacao | None
+    validacao_splits: pd.DataFrame | None
+    validacao_splits_resumo: dict[str, float] | None
+    recomendacao: ResultadoRecomendacao | None
 
     @property
     def n_regras_lift(self) -> int:
@@ -74,6 +79,17 @@ class Analise:
         if self.validacao is not None:
             dados["correlacao_lift_treino_teste"] = self.validacao.resumo["correlacao_lift_pearson"]
             dados["lift_teste_medio"] = self.validacao.resumo["lift_teste_medio"]
+        if self.validacao_splits_resumo is not None:
+            dados["correlacao_media_splits"] = self.validacao_splits_resumo["correlacao_media"]
+            dados["correlacao_p05_splits"] = self.validacao_splits_resumo["correlacao_p05"]
+            dados["correlacao_p95_splits"] = self.validacao_splits_resumo["correlacao_p95"]
+        if self.recomendacao is not None:
+            dados["hit5_popularidade"] = float(
+                self.recomendacao.metricas.loc["Popularidade", "hit5"]
+            )
+            dados["hit5_apriori"] = float(
+                self.recomendacao.metricas.loc["Apriori + popularidade", "hit5"]
+            )
         return dados
 
 
@@ -82,6 +98,7 @@ def executar(
     n_simulacoes: int = 500,
     com_validacao: bool = True,
     seed_validacao: int = 7,
+    n_splits_validacao: int = 20,
 ) -> Analise:
     """Roda EDA, Apriori oficial, nulo, holdout e estudos de sensibilidade."""
     dados = carregar()
@@ -114,10 +131,24 @@ def executar(
     nulo_resumo = nulo.resumo_nulo(nulo_observado, nulo_simulacao)
 
     resultado_validacao = None
+    resultado_splits = None
+    resumo_splits = None
+    resultado_recomendacao = None
     if com_validacao:
         resultado_validacao = modulo_validacao.avaliar_holdout(
             cestas,
             seed=seed_validacao,
+        )
+        resultado_splits = modulo_validacao.avaliar_multiplos_splits(
+            cestas,
+            n_splits=n_splits_validacao,
+        )
+        resumo_splits = modulo_validacao.resumo_splits(resultado_splits)
+        resultado_recomendacao = modulo_recomendacao.avaliar(
+            resultado_validacao.treino,
+            resultado_validacao.teste,
+            resultado_validacao.regras_treino,
+            seed=11,
         )
 
     return Analise(
@@ -138,4 +169,7 @@ def executar(
         nulo_simulacao=nulo_simulacao,
         nulo_resumo=nulo_resumo,
         validacao=resultado_validacao,
+        validacao_splits=resultado_splits,
+        validacao_splits_resumo=resumo_splits,
+        recomendacao=resultado_recomendacao,
     )

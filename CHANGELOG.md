@@ -26,10 +26,14 @@ projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   p-valores empíricos para seis estatísticas.
 - Validação em holdout 50/50 com 262 regras descobertas no treino, correlação
   treino × teste e análise das top 10 regras.
-- Relatório em Markdown e 16 figuras geradas por código.
+- Repetição do holdout em 20 splits, com distribuição da correlação treino ×
+  teste.
+- Avaliação de próximo item comparando popularidade, Apriori + popularidade e
+  aleatório, com HitRate@1, HitRate@5 e MRR@5.
+- Relatório em Markdown e 18 figuras geradas por código.
 - CLI `apriori-games resumo | relatorio | regras`.
-- Notebook executável de 30 células, validado pela CI.
-- 104 testes, `ruff` e CI em Python 3.12–3.13.
+- Notebook executável de 35 células, validado pela CI.
+- 116 testes, `ruff` e CI em Python 3.12–3.13.
 
 [Não lançado]: https://github.com/diegobelarmino/apriori-games/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/diegobelarmino/apriori-games/releases/tag/v0.1.0

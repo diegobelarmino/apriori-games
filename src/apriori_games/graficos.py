@@ -410,6 +410,63 @@ def validacao_dispersao(analise: Analise, caminho: Path) -> Path:
     return _salvar(fig, caminho)
 
 
+def validacao_splits(analise: Analise, caminho: Path) -> Path:
+    tabela = analise.validacao_splits
+    fig, eixo = plt.subplots(figsize=(9, 5.2))
+    if tabela is not None and not tabela.empty:
+        valores = tabela["correlacao_lift"]
+        eixo.hist(valores, bins=12, color=AZUL, alpha=0.85, edgecolor="white")
+        eixo.axvline(0, color=CINZA, linestyle=":", linewidth=1.4, label="sem correlação")
+        eixo.axvline(
+            float(valores.mean()),
+            color=VERMELHO,
+            linewidth=2,
+            label=f"média {_num(float(valores.mean()), 3)}",
+        )
+        eixo.set_xlabel("correlação lift treino × teste no split")
+        eixo.set_ylabel("splits")
+        eixo.set_title(
+            f"Repetição em {len(valores)} splits — "
+            f"p05 {_num(float(valores.quantile(0.05)), 3)} / "
+            f"p95 {_num(float(valores.quantile(0.95)), 3)}"
+        )
+        eixo.legend(frameon=False, fontsize=9)
+        eixo.grid(axis="y", alpha=0.2)
+    fig.tight_layout()
+    return _salvar(fig, caminho)
+
+
+def recomendacao_metricas(analise: Analise, caminho: Path) -> Path:
+    resultado = analise.recomendacao
+    fig, eixo = plt.subplots(figsize=(9, 5.2))
+    if resultado is not None:
+        tabela = resultado.metricas[["hit1", "hit5", "mrr5"]]
+        posicoes = np.arange(len(tabela))
+        largura = 0.25
+        rotulos = {"hit1": "HitRate@1", "hit5": "HitRate@5", "mrr5": "MRR@5"}
+        cores = {"hit1": LARANJA, "hit5": AZUL, "mrr5": VERDE}
+        for deslocamento, coluna in zip((-largura, 0.0, largura), tabela.columns, strict=True):
+            eixo.bar(
+                posicoes + deslocamento,
+                tabela[coluna].to_numpy(),
+                width=largura,
+                color=cores[coluna],
+                alpha=0.88,
+                label=rotulos[coluna],
+            )
+        eixo.set_xticks(posicoes, tabela.index, fontsize=9)
+        eixo.set_ylim(0, max(0.05, float(tabela.to_numpy().max()) * 1.35))
+        eixo.set_ylabel("métrica")
+        eixo.set_title(
+            "Próximo item: as regras não superam o aleatório "
+            f"(cobertura {_num(100 * resultado.cobertura_regras, 1)}%)"
+        )
+        eixo.legend(frameon=False, fontsize=9)
+        eixo.grid(axis="y", alpha=0.2)
+    fig.tight_layout()
+    return _salvar(fig, caminho)
+
+
 def validacao_top_regras(analise: Analise, caminho: Path) -> Path:
     validado = analise.validacao.validado if analise.validacao is not None else pd.DataFrame()
     fig, eixo = plt.subplots(figsize=(10, 6.5))
@@ -451,7 +508,9 @@ FIGURAS = {
     "nulo_marginal.png": nulo_marginal,
     "nulo_condicional.png": nulo_condicional,
     "validacao_dispersao.png": validacao_dispersao,
+    "validacao_splits.png": validacao_splits,
     "validacao_top_regras.png": validacao_top_regras,
+    "recomendacao_metricas.png": recomendacao_metricas,
 }
 
 

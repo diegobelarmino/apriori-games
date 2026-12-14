@@ -112,3 +112,46 @@ def test_avaliar_holdout(cestas):
     assert len(resultado.regras_treino) == 262
     assert len(resultado.validado) == 262
     assert np.isfinite(list(resultado.resumo.values())).all()
+
+
+def test_multiplos_splits(cestas):
+    tabela = modulo.avaliar_multiplos_splits(cestas, n_splits=3)
+    assert tabela.shape == (3, 8)
+    assert list(tabela.index) == [1, 2, 3]
+    assert list(tabela.columns) == [
+        "n_regras",
+        "correlacao_lift",
+        "correlacao_spearman",
+        "lift_teste_medio",
+        "lift_teste_top10",
+        "fracao_lift_teste_1_35",
+        "lift_condicional_teste_medio",
+        "excesso_confianca_teste_medio",
+    ]
+    assert np.isfinite(tabela.to_numpy()).all()
+    assert (tabela["n_regras"] > 0).all()
+
+
+def test_multiplos_splits_reprodutivel(cestas):
+    primeira = modulo.avaliar_multiplos_splits(cestas, n_splits=2)
+    segunda = modulo.avaliar_multiplos_splits(cestas, n_splits=2)
+    assert primeira.equals(segunda)
+
+
+def test_resumo_splits(cestas):
+    tabela = modulo.avaliar_multiplos_splits(cestas, n_splits=3)
+    resumo = modulo.resumo_splits(tabela)
+    assert resumo["n_splits"] == 3
+    assert resumo["correlacao_minima"] <= resumo["correlacao_media"] <= resumo["correlacao_maxima"]
+    assert 0 <= resumo["fracao_negativa"] <= 1
+    assert resumo["lift_teste_medio"] > 1
+    assert resumo["lift_teste_top10_medio"] > 1
+
+
+def test_resumo_splits_vazio():
+    assert modulo.resumo_splits(pd.DataFrame()) == {"n_splits": 0}
+
+
+def test_multiplos_splits_validacao(cestas):
+    with pytest.raises(ValueError, match="positivo"):
+        modulo.avaliar_multiplos_splits(cestas, n_splits=0)

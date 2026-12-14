@@ -54,20 +54,27 @@ def test_gerar_com_figuras(tmp_path: Path, analise):
     texto = destino.read_text(encoding="utf-8")
     assert "![Distribuição do tamanho das cestas](figuras/distribuicao_cestas.png)" in texto
     assert "![Top regras por lift clássico](figuras/top_regras_lift.png)" in texto
-    assert len(list(figuras.glob("*.png"))) == 16
+    assert "![Correlação treino × teste ao longo dos splits](figuras/validacao_splits.png)" in texto
+    assert (
+        "![Próximo item: popularidade × Apriori × aleatório](figuras/recomendacao_metricas.png)"
+        in texto
+    )
+    assert len(list(figuras.glob("*.png"))) == 18
 
 
 def test_figuras(tmp_path: Path, analise):
     caminhos = graficos.gerar_todas(analise, tmp_path)
-    assert len(caminhos) == 16
-    assert len(set(caminhos)) == 16
+    assert len(caminhos) == 18
+    assert len(set(caminhos)) == 18
     for caminho in caminhos:
         assert caminho.exists()
         assert caminho.stat().st_size > 5_000
 
 
 def test_nomes_das_figuras():
-    assert len(graficos.FIGURAS) == 16
+    assert len(graficos.FIGURAS) == 18
     assert "origem_do_lift.png" in graficos.FIGURAS
     assert "nulo_marginal.png" in graficos.FIGURAS
     assert "validacao_dispersao.png" in graficos.FIGURAS
+    assert "validacao_splits.png" in graficos.FIGURAS
+    assert "recomendacao_metricas.png" in graficos.FIGURAS

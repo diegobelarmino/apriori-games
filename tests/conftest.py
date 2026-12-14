@@ -27,4 +27,10 @@ def cestas(dados: DadosGames) -> pd.DataFrame:
 
 @pytest.fixture(scope="session")
 def analise() -> Analise:
-    return executar(seed=42, n_simulacoes=20, com_validacao=True, seed_validacao=7)
+    return executar(
+        seed=42,
+        n_simulacoes=20,
+        com_validacao=True,
+        seed_validacao=7,
+        n_splits_validacao=3,
+    )

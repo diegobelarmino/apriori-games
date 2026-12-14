@@ -38,7 +38,9 @@ clientes e cestas de 1 a 33 jogos, com distribuição praticamente uniforme:
 | Nulo: p do maior lift condicional | 0,523 |
 | Nulo: p de ter mais pares com lift > 1,35 | 0,760 |
 | Holdout: correlação lift treino × teste | **−0,020** |
+| Holdout repetido em 20 splits: correlação média | **−0,042** (p05 −0,135; p95 0,147) |
 | Holdout: lift médio no teste | 1,2872 |
+| Recomendação HitRate@5: popularidade / Apriori / aleatório | 40,6% / 41,0% / **43,5%** |
 
 A regra de maior lift é **Far Cry 6 → Roblox** (suporte 0,3503, confiança
 0,7263, lift 1,3892). Parece forte até comparar com o nulo: o produto das
@@ -48,7 +50,14 @@ a 33 jogos**, não evidência de afinidade.
 
 No holdout, regras descobertas em metade dos clientes têm lift praticamente
 igual ao acaso na outra metade: correlação de **−0,020** e top 10 do treino com
-lift teste médio 1,2832, abaixo da média geral do teste (1,2872).
+lift teste médio 1,2832, abaixo da média geral do teste (1,2872). Repetindo em
+**20 splits**, a correlação média é **−0,042** (p05 −0,135; p95 0,147) e 80%
+dos splits têm correlação negativa.
+
+No teste de próximo item, escondendo um jogo comprado por cliente, o HitRate@5
+da popularidade é **40,6%**, o do Apriori + popularidade é **41,0%** e o do
+aleatório é **43,5%**. As regras não superam o aleatório e não há ganho prático
+em recomendação.
 
 **Conclusão:** o Apriori funciona, mas este dataset não contém evidência de
 associação entre jogos. Usar essas regras para bundles ou recomendações seria
@@ -63,9 +72,10 @@ agir sobre ruído.
 | Regras | Confiança, lift, leverage, convicção e comparação dos três filtros oficiais |
 | Métrica crítica | Lift condicional ao tamanho da cesta e confiança nula |
 | Teste nulo | 500 simulações preservando o tamanho de cada cesta |
-| Holdout | 50/50, descoberta no treino e validação no teste |
-| Visualização | 16 figuras, do funil de suporte ao scatter treino × teste |
-| Engenharia | Pacote, CLI, 104 testes, `ruff`, CI e notebook executado |
+| Holdout | 50/50, descoberta no treino e validação no teste, repetido em 20 splits |
+| Recomendação | próximo item: popularidade × Apriori × aleatório, com HitRate e MRR |
+| Visualização | 18 figuras, do funil de suporte à recomendação |
+| Engenharia | Pacote, CLI, 116 testes, `ruff`, CI e notebook executado |
 
 ## Comparação com a resolução oficial
 
@@ -76,10 +86,10 @@ agir sobre ruído.
 | Regras | Confiança, lift e convicção | Reprodução + leverage, lift condicional e confiança nula |
 | Interpretação | tabelas, sem conclusão | achado central: regras não sobrevivem ao nulo |
 | Estatística | não testada | 500 simulações com p-valores empíricos |
-| Generalização | não testada | holdout 50/50 e correlação treino × teste |
-| Negócio | sem recomendação | por que não usar; próximo passo com A/B e modelo de recomendação |
+| Generalização | não testada | holdout 50/50, 20 splits e correlação treino × teste |
+| Negócio | sem recomendação | próximo item: popularidade × Apriori × aleatório; próximo passo com A/B |
 | Execução | notebook manual | pacote + CLI + relatório + notebook na CI |
-| Testes | nenhum | 104 testes, `ruff` e CI |
+| Testes | nenhum | 116 testes, `ruff` e CI |
 
 ## Tarefas do desafio
 
@@ -92,6 +102,7 @@ agir sobre ruído.
 | Regras por confiança, lift e convicção | `regras.gerar_regras`, `regras.filtrar_regras` |
 | Interpretar suporte/confiança/lift | `regras.resumo_pares`, `regras.ajustar_regras_cesta` |
 | Testar se as regras são reais | `nulo.*`, `validacao.*` |
+| Avaliar uso em recomendação | `recomendacao.avaliar` |
 | Gerar relatório e figuras | `relatorio.gerar`, `graficos.gerar_todas` |
 
 ## Como rodar
@@ -106,7 +117,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 
 apriori-games resumo       # números principais no terminal
-apriori-games relatorio    # reports/relatorio.md + 16 figuras
+apriori-games relatorio    # reports/relatorio.md + 18 figuras
 apriori-games regras --min-support 0.35 --min-lift 1.35 \
   --saida reports/regras_oficiais.csv
 ```
@@ -115,7 +126,7 @@ Sem o console script: `python -m apriori_games relatorio`.
 
 ## Notebook
 
-`notebooks/desafio.ipynb` — 30 células, execução passo a passo com as saídas
+`notebooks/desafio.ipynb` — 35 células, execução passo a passo com as saídas
 salvas e a narrativa do desafio. A CI executa o notebook inteiro a cada push:
 se uma célula quebrar, o build fica vermelho.
 
@@ -128,13 +139,14 @@ src/apriori_games/
   perfil.py        EDA, frequências, penetração e testes χ²
   regras.py        Apriori, regras, lift condicional e confiança nula
   nulo.py          simulação que preserva o tamanho das cestas
-  validacao.py     holdout, métricas no teste e resumo da generalização
+  validacao.py     holdout, múltiplos splits e resumo da generalização
+  recomendacao.py  próximo item: popularidade × Apriori × aleatório
   experimentos.py  reprodução oficial e grade de suporte
   analise.py       execução completa
-  graficos.py      16 figuras
+  graficos.py      18 figuras
   relatorio.py     reports/relatorio.md
   cli.py           resumo | relatorio | regras
-tests/             104 testes
+tests/             116 testes
 reports/           relatorio.md + figuras
 notebooks/         desafio.ipynb executado
 ```
@@ -162,8 +174,9 @@ notebooks/         desafio.ipynb executado
   real.
 - O nulo assume escolha uniforme dentro de cada tamanho de cesta; é um modelo
   plausível, não a única explicação possível.
-- O holdout usa ~295 clientes e um único split; a ausência de correlação e os
-  p-valores do nulo contam a mesma história, mas um split tem ruído.
+- O holdout usa ~295 clientes por split; a repetição em 20 splits mostra
+  correlação média próxima de zero, mas o poder para efeitos muito fracos é
+  limitado.
 - Apriori é sensível ao `min_support`; os cálculos de suporte, confiança e lift
   são exatos, mas a seleção de regras é uma decisão humana.
 - Associação não é causalidade. Mesmo que houvesse lift, ele não provaria que
@@ -173,7 +186,7 @@ notebooks/         desafio.ipynb executado
 
 ## Relatório
 
-O relatório completo, com todas as tabelas e as 16 figuras, está em
+O relatório completo, com todas as tabelas e as 18 figuras, está em
 [`reports/relatorio.md`](reports/relatorio.md).
 
 ## Licença

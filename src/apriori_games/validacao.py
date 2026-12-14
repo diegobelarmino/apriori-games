@@ -158,6 +158,60 @@ def top_validacao(validado: pd.DataFrame, n: int = 10) -> pd.DataFrame:
     return validado.sort_values("lift_treino", ascending=False).head(n).copy()
 
 
+def avaliar_multiplos_splits(
+    cestas: pd.DataFrame,
+    n_splits: int = 20,
+    fracao_treino: float = 0.5,
+    min_support: float = 0.35,
+    min_threshold: float = 1.20,
+) -> pd.DataFrame:
+    """Repete o holdout em vários splits para medir a variabilidade do resultado."""
+    if n_splits < 1:
+        raise ValueError("n_splits precisa ser positivo")
+    linhas: list[dict[str, float]] = []
+    for seed in range(1, n_splits + 1):
+        resultado = avaliar_holdout(
+            cestas,
+            seed=seed,
+            fracao_treino=fracao_treino,
+            min_support=min_support,
+            min_threshold=min_threshold,
+        )
+        resumo = resultado.resumo
+        linhas.append(
+            {
+                "seed": seed,
+                "n_regras": resumo["n_regras"],
+                "correlacao_lift": resumo["correlacao_lift_pearson"],
+                "correlacao_spearman": resumo["correlacao_lift_spearman"],
+                "lift_teste_medio": resumo["lift_teste_medio"],
+                "lift_teste_top10": resumo["lift_teste_top10_treino"],
+                "fracao_lift_teste_1_35": resumo["fracao_lift_teste_1_35"],
+                "lift_condicional_teste_medio": resumo["lift_condicional_teste_medio"],
+                "excesso_confianca_teste_medio": resumo["excesso_confianca_teste_medio"],
+            }
+        )
+    return pd.DataFrame(linhas).set_index("seed")
+
+
+def resumo_splits(tabela: pd.DataFrame) -> dict[str, float]:
+    """Resumo da distribuição de correlações entre splits."""
+    if tabela.empty:
+        return {"n_splits": 0}
+    correlacoes = tabela["correlacao_lift"].to_numpy(dtype=float)
+    return {
+        "n_splits": int(len(tabela)),
+        "correlacao_media": float(np.mean(correlacoes)),
+        "correlacao_p05": float(np.percentile(correlacoes, 5)),
+        "correlacao_p95": float(np.percentile(correlacoes, 95)),
+        "correlacao_minima": float(np.min(correlacoes)),
+        "correlacao_maxima": float(np.max(correlacoes)),
+        "fracao_negativa": float(np.mean(correlacoes < 0)),
+        "lift_teste_medio": float(tabela["lift_teste_medio"].mean()),
+        "lift_teste_top10_medio": float(tabela["lift_teste_top10"].mean()),
+    }
+
+
 def avaliar_holdout(
     cestas: pd.DataFrame,
     seed: int = 7,

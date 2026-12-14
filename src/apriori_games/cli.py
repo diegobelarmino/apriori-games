@@ -21,6 +21,7 @@ def _comando_resumo(args: argparse.Namespace) -> int:
         seed=args.seed,
         n_simulacoes=args.n_simulacoes,
         com_validacao=True,
+        n_splits_validacao=args.n_splits,
     )
     resumo = analise.resumo()
     oficial = analise.oficial
@@ -58,6 +59,14 @@ def _comando_resumo(args: argparse.Namespace) -> int:
         f"{resumo['correlacao_lift_treino_teste']:.3f} | "
         f"lift teste medio {resumo['lift_teste_medio']:.4f}"
     )
+    print(
+        f"multiplos splits:      correlacao media {resumo['correlacao_media_splits']:.3f} "
+        f"(p05 {resumo['correlacao_p05_splits']:.3f}, p95 {resumo['correlacao_p95_splits']:.3f})"
+    )
+    print(
+        f"recomendacao hit@5:    popularidade {resumo['hit5_popularidade']:.3f} | "
+        f"apriori {resumo['hit5_apriori']:.3f}"
+    )
     print()
     print("a leitura completa está em `apriori-games relatorio`")
     return 0
@@ -69,6 +78,7 @@ def _comando_relatorio(args: argparse.Namespace) -> int:
         n_simulacoes=args.n_simulacoes,
         com_validacao=True,
         seed_validacao=args.seed_validacao,
+        n_splits_validacao=args.n_splits,
     )
     figuras = None if args.sem_figuras else args.figuras
     destino = gerar_relatorio(analise, args.saida, figuras)
@@ -120,12 +130,14 @@ def _construir_parser() -> argparse.ArgumentParser:
 
     resumo = subparsers.add_parser("resumo", parents=[comum], help="números principais")
     resumo.add_argument("--n-simulacoes", type=int, default=500)
+    resumo.add_argument("--n-splits", type=int, default=3)
     resumo.set_defaults(funcao=_comando_resumo)
 
     relatorio = subparsers.add_parser("relatorio", parents=[comum], help="gerar relatório")
     relatorio.add_argument("--saida", default="reports/relatorio.md")
     relatorio.add_argument("--figuras", default="reports/figuras")
     relatorio.add_argument("--n-simulacoes", type=int, default=500)
+    relatorio.add_argument("--n-splits", type=int, default=20)
     relatorio.add_argument("--seed-validacao", type=int, default=7)
     relatorio.add_argument("--sem-figuras", action="store_true")
     relatorio.set_defaults(funcao=_comando_relatorio)

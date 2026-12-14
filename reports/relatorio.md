@@ -26,6 +26,8 @@ nulo usa 500 simulações e o holdout usa semente
 | Nulo: p-valor do maior lift condicional | 0,523 |
 | Holdout: correlação lift treino × teste | -0,020 |
 | Lift médio no teste | 1,2872 |
+| Holdout repetido em 20 splits: correlação média | -0,042 (p05 -0,135; p95 0,147) |
+| Recomendação HitRate@5: popularidade / Apriori / aleatório | 40,6% / 41,0% / 43,5% |
 
 ### Checklist do enunciado
 
@@ -250,16 +252,16 @@ As 12 regras com lift ≥ 1,35:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Far Cry 6 → Roblox | 0,3503 | 0,7263 | 1,3892 | 0,0981 | 1,7435 | 0,6606 | 6,6 | 1,0341 |
 | 2 | Roblox → Far Cry 6 | 0,3503 | 0,6699 | 1,3892 | 0,0981 | 1,5685 | 0,6606 | 0,9 | 1,0341 |
-| 3 | Fortnite → Resident Evil 4 | 0,3655 | 0,6968 | 1,3819 | 0,1010 | 1,6350 | 0,6606 | 3,6 | 1,0790 |
-| 4 | Resident Evil 4 → Fortnite | 0,3655 | 0,7248 | 1,3819 | 0,1010 | 1,7279 | 0,6606 | 6,4 | 1,0790 |
-| 5 | Red Dead Redemption 2 → Fall Guys | 0,3536 | 0,7158 | 1,3645 | 0,0945 | 1,6727 | 0,6606 | 5,5 | 1,0441 |
-| 6 | Fall Guys → Red Dead Redemption 2 | 0,3536 | 0,6742 | 1,3645 | 0,0945 | 1,5528 | 0,6606 | 1,4 | 1,0441 |
+| 3 | Resident Evil 4 → Fortnite | 0,3655 | 0,7248 | 1,3819 | 0,1010 | 1,7279 | 0,6606 | 6,4 | 1,0790 |
+| 4 | Fortnite → Resident Evil 4 | 0,3655 | 0,6968 | 1,3819 | 0,1010 | 1,6350 | 0,6606 | 3,6 | 1,0790 |
+| 5 | Fall Guys → Red Dead Redemption 2 | 0,3536 | 0,6742 | 1,3645 | 0,0945 | 1,5528 | 0,6606 | 1,4 | 1,0441 |
+| 6 | Red Dead Redemption 2 → Fall Guys | 0,3536 | 0,7158 | 1,3645 | 0,0945 | 1,6727 | 0,6606 | 5,5 | 1,0441 |
 | 7 | Resident Evil 4 → Fall Guys | 0,3604 | 0,7148 | 1,3627 | 0,0959 | 1,6669 | 0,6606 | 5,4 | 1,0640 |
 | 8 | Fall Guys → Resident Evil 4 | 0,3604 | 0,6871 | 1,3627 | 0,0959 | 1,5844 | 0,6606 | 2,7 | 1,0640 |
-| 9 | Dota 2 → Roblox | 0,3553 | 0,7095 | 1,3569 | 0,0935 | 1,6423 | 0,6606 | 4,9 | 1,0491 |
-| 10 | Roblox → Dota 2 | 0,3553 | 0,6796 | 1,3569 | 0,0935 | 1,5580 | 0,6606 | 1,9 | 1,0491 |
-| 11 | PUBG: Battlegrounds → League of Legends | 0,3519 | 0,6842 | 1,3524 | 0,0917 | 1,5646 | 0,6606 | 2,4 | 1,0391 |
-| 12 | League of Legends → PUBG: Battlegrounds | 0,3519 | 0,6957 | 1,3524 | 0,0917 | 1,5956 | 0,6606 | 3,5 | 1,0391 |
+| 9 | Roblox → Dota 2 | 0,3553 | 0,6796 | 1,3569 | 0,0935 | 1,5580 | 0,6606 | 1,9 | 1,0491 |
+| 10 | Dota 2 → Roblox | 0,3553 | 0,7095 | 1,3569 | 0,0935 | 1,6423 | 0,6606 | 4,9 | 1,0491 |
+| 11 | League of Legends → PUBG: Battlegrounds | 0,3519 | 0,6957 | 1,3524 | 0,0917 | 1,5956 | 0,6606 | 3,5 | 1,0391 |
+| 12 | PUBG: Battlegrounds → League of Legends | 0,3519 | 0,6842 | 1,3524 | 0,0917 | 1,5646 | 0,6606 | 2,4 | 1,0391 |
 
 ![Distribuições de confiança, lift e convicção](figuras/regras_metricas.png)
 
@@ -393,18 +395,73 @@ percentuais. As regras de maior lift no treino:
 
 | ordem | regra | suporte treino | confiança treino | lift treino | suporte teste | confiança teste | lift teste | lift cond. teste | excesso (pp) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Red Dead Redemption 2 → Resident Evil 4 | 0,3615 | 0,7431 | 1,4282 | 0,3153 | 0,6284 | 1,2873 | 0,9192 | -3,6 |
-| 2 | Resident Evil 4 → Red Dead Redemption 2 | 0,3615 | 0,6948 | 1,4282 | 0,3153 | 0,6458 | 1,2873 | 0,9192 | -1,9 |
+| 1 | Resident Evil 4 → Red Dead Redemption 2 | 0,3615 | 0,6948 | 1,4282 | 0,3153 | 0,6458 | 1,2873 | 0,9192 | -1,9 |
+| 2 | Red Dead Redemption 2 → Resident Evil 4 | 0,3615 | 0,7431 | 1,4282 | 0,3153 | 0,6284 | 1,2873 | 0,9192 | -3,6 |
 | 3 | God of War Ragnarök → NBA 2K24 | 0,3649 | 0,7552 | 1,4239 | 0,3729 | 0,6748 | 1,2680 | 1,0872 | 1,0 |
 | 4 | NBA 2K24 → God of War Ragnarök | 0,3649 | 0,6879 | 1,4239 | 0,3729 | 0,7006 | 1,2680 | 1,0872 | 3,6 |
-| 5 | Red Dead Redemption 2 → Fall Guys | 0,3716 | 0,7639 | 1,4132 | 0,3356 | 0,6689 | 1,3155 | 0,9785 | 0,4 |
-| 6 | Fall Guys → Red Dead Redemption 2 | 0,3716 | 0,6875 | 1,4132 | 0,3356 | 0,6600 | 1,3155 | 0,9785 | -0,4 |
+| 5 | Fall Guys → Red Dead Redemption 2 | 0,3716 | 0,6875 | 1,4132 | 0,3356 | 0,6600 | 1,3155 | 0,9785 | -0,4 |
+| 6 | Red Dead Redemption 2 → Fall Guys | 0,3716 | 0,7639 | 1,4132 | 0,3356 | 0,6689 | 1,3155 | 0,9785 | 0,4 |
 | 7 | Resident Evil 4 → Cyberpunk 2077 | 0,3750 | 0,7208 | 1,3944 | 0,3322 | 0,6806 | 1,2869 | 0,9686 | 1,6 |
 | 8 | Cyberpunk 2077 → Resident Evil 4 | 0,3750 | 0,7255 | 1,3944 | 0,3322 | 0,6282 | 1,2869 | 0,9686 | -3,6 |
 | 9 | Resident Evil 4 → Assassin's Creed Valhalla | 0,3649 | 0,7013 | 1,3839 | 0,2915 | 0,5972 | 1,2584 | 0,8500 | -6,7 |
 | 10 | Assassin's Creed Valhalla → Resident Evil 4 | 0,3649 | 0,7200 | 1,3839 | 0,2915 | 0,6143 | 1,2584 | 0,8500 | -5,0 |
 
+### Repetindo o holdout em vários splits
+
+Um único split tem ruído. Repetimos o procedimento em
+20 splits (sementes 1 a 20),
+sempre com a mesma regra de descoberta:
+
+| métrica | valor |
+| --- | --- |
+| Splits repetidos | 20 |
+| Correlação média | -0,042 |
+| Correlação p05 | -0,135 |
+| Correlação p95 | 0,147 |
+| Correlação mínima | -0,161 |
+| Correlação máxima | 0,231 |
+| Fração de splits com correlação negativa | 80,0% |
+| Lift teste médio | 1,2892 |
+| Lift teste médio das top 10 | 1,2756 |
+
+![Correlação treino × teste ao longo dos splits](figuras/validacao_splits.png)
+
+
+A correlação média é -0,042, com intervalo de
+-0,135 a 0,147
+e 80,0% dos splits com correlação negativa.
+Em nenhum cenário o lift do treino vira uma previsão confiável do teste. O
+resultado do split principal (correlação -0,020)
+não é um acidente de uma semente.
+
 ## 9. O que isso significa para recomendações, bundles e promoções
+
+Para medir a utilidade prática, escondemos um jogo comprado de cada cliente de
+teste, removemos ele da cesta visível e pedimos para cada modelo ranquear os
+jogos que o cliente ainda não tem. O jogo escondido está entre os candidatos.
+Comparamos popularidade do treino, regras do Apriori com fallback de
+popularidade e escolha aleatória:
+
+| modelo | HitRate@1 | HitRate@5 | MRR@5 |
+| --- | --- | --- | --- |
+| Popularidade | 14,2% | 40,6% | 23,1% |
+| Apriori + popularidade | 12,2% | 41,0% | 21,7% |
+| Aleatório | 11,7% | 43,5% | 22,5% |
+
+![Próximo item: popularidade × Apriori × aleatório](figuras/recomendacao_metricas.png)
+
+
+Nas 288 cestas de teste, o HitRate@5 da popularidade é
+40,6%; o Apriori +
+popularidade fica em 41,0% — um ganho de
+0,3 pontos percentuais sobre a popularidade, mas
+2,5 pontos abaixo do aleatório
+(43,5%). No HitRate@1: popularidade
+14,2%, Apriori 12,2% e aleatório
+11,7%. A cobertura das regras é
+99,0% e a média de candidatos por cliente é
+16,6. Não há evidência de ganho prático em
+recomendação; o aleatório é um baseline mais forte que as regras.
 
 1. **Não usar estas regras para bundles ou descontos.** A regra de maior lift
    (`Far Cry 6 → Roblox`) só supera o acaso em
@@ -435,9 +492,9 @@ percentuais. As regras de maior lift no treino:
   conclusões valem para ele, não para um e-commerce real.
 - O teste nulo assume escolha uniforme dentro de cada tamanho de cesta; é um
   modelo plausível e reproduzível, não a única explicação possível.
-- O holdout usa 50% dos clientes (~295) e um único split com semente 7; um único
-  split tem ruído, mas a ausência de correlação treino × teste e os p-valores do
-  nulo contam a mesma história.
+- O holdout usa 50% dos clientes (~295). O split principal usa a semente 7 e o
+  estudo repete o procedimento em vários splits; a ausência de correlação
+  treino × teste e os p-valores do nulo contam a mesma história.
 - Apriori é sensível a `min_support`; os resultados de suporte, confiança e lift
   são cálculos exatos sobre a matriz, mas a seleção de regras é uma decisão
   humana.

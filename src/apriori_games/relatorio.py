@@ -225,6 +225,40 @@ def _montar(analise: Analise, com_figuras: bool) -> str:
     )
     validacao_top_tabela.index = pd.RangeIndex(1, len(validacao_top_tabela) + 1, name="ordem")
 
+    if analise.validacao_splits is None or analise.validacao_splits_resumo is None:
+        raise ValueError("o relatório precisa da validação em múltiplos splits")
+    if analise.recomendacao is None:
+        raise ValueError("o relatório precisa da avaliação de recomendação")
+    splits_resumo = analise.validacao_splits_resumo
+    splits_tabela = pd.Series(
+        {
+            "Splits repetidos": str(int(splits_resumo["n_splits"])),
+            "Correlação média": _f(splits_resumo["correlacao_media"], 3),
+            "Correlação p05": _f(splits_resumo["correlacao_p05"], 3),
+            "Correlação p95": _f(splits_resumo["correlacao_p95"], 3),
+            "Correlação mínima": _f(splits_resumo["correlacao_minima"], 3),
+            "Correlação máxima": _f(splits_resumo["correlacao_maxima"], 3),
+            "Fração de splits com correlação negativa": _pct(splits_resumo["fracao_negativa"], 1),
+            "Lift teste médio": _f(splits_resumo["lift_teste_medio"], 4),
+            "Lift teste médio das top 10": _f(splits_resumo["lift_teste_top10_medio"], 4),
+        },
+        name="valor",
+    ).to_frame()
+
+    recomendacao = analise.recomendacao
+    recomendacao_tabela = recomendacao.metricas[["hit1", "hit5", "mrr5"]].map(lambda v: _pct(v, 1))
+    recomendacao_tabela.columns = ["HitRate@1", "HitRate@5", "MRR@5"]
+    recomendacao_tabela.index.name = "modelo"
+    ganho_hit5 = float(
+        recomendacao.metricas.loc["Apriori + popularidade", "hit5"]
+        - recomendacao.metricas.loc["Popularidade", "hit5"]
+    )
+    hit5_aleatorio = float(recomendacao.metricas.loc["Aleatório", "hit5"])
+    hit5_apriori = float(recomendacao.metricas.loc["Apriori + popularidade", "hit5"])
+    hit1_popularidade = float(recomendacao.metricas.loc["Popularidade", "hit1"])
+    hit1_apriori = float(recomendacao.metricas.loc["Apriori + popularidade", "hit1"])
+    hit1_aleatorio = float(recomendacao.metricas.loc["Aleatório", "hit1"])
+
     nulo_lift_marginal = float(nulo_res.loc["lift_marginal_max", "media_nula"])
     nulo_lift_condicional = float(nulo_res.loc["lift_condicional_max", "media_nula"])
     nulo_pares_135 = float(nulo_res.loc["pares_lift_marginal_1_35", "media_nula"])
@@ -261,6 +295,8 @@ nulo usa {len(analise.nulo_simulacao)} simulações e o holdout usa semente
 | Nulo: p-valor do maior lift condicional | {_f(analise.p_valor_lift_condicional_max, 3)} |
 | Holdout: correlação lift treino × teste | {_f(resumo_val["correlacao_lift_pearson"], 3)} |
 | Lift médio no teste | {_f(resumo_val["lift_teste_medio"], 4)} |
+| Holdout repetido em {splits_resumo["n_splits"]} splits: correlação média | {_f(splits_resumo["correlacao_media"], 3)} (p05 {_f(splits_resumo["correlacao_p05"], 3)}; p95 {_f(splits_resumo["correlacao_p95"], 3)}) |
+| Recomendação HitRate@5: popularidade / Apriori / aleatório | {_pct(recomendacao.metricas.loc["Popularidade", "hit5"], 1)} / {_pct(hit5_apriori, 1)} / {_pct(hit5_aleatorio, 1)} |
 
 ### Checklist do enunciado
 
@@ -522,7 +558,46 @@ percentuais. As regras de maior lift no treino:
 
 {_tabela(validacao_top_tabela, 4, "ordem")}
 
+### Repetindo o holdout em vários splits
+
+Um único split tem ruído. Repetimos o procedimento em
+{splits_resumo["n_splits"]} splits (sementes 1 a {int(splits_resumo["n_splits"])}),
+sempre com a mesma regra de descoberta:
+
+{_tabela(splits_tabela, 3, "métrica")}
+
+{_figura("validacao_splits.png", "Correlação treino × teste ao longo dos splits", com_figuras)}
+
+A correlação média é {_f(splits_resumo["correlacao_media"], 3)}, com intervalo de
+{_f(splits_resumo["correlacao_p05"], 3)} a {_f(splits_resumo["correlacao_p95"], 3)}
+e {_pct(splits_resumo["fracao_negativa"], 1)} dos splits com correlação negativa.
+Em nenhum cenário o lift do treino vira uma previsão confiável do teste. O
+resultado do split principal (correlação {_f(resumo_val["correlacao_lift_pearson"], 3)})
+não é um acidente de uma semente.
+
 ## 9. O que isso significa para recomendações, bundles e promoções
+
+Para medir a utilidade prática, escondemos um jogo comprado de cada cliente de
+teste, removemos ele da cesta visível e pedimos para cada modelo ranquear os
+jogos que o cliente ainda não tem. O jogo escondido está entre os candidatos.
+Comparamos popularidade do treino, regras do Apriori com fallback de
+popularidade e escolha aleatória:
+
+{_tabela(recomendacao_tabela, 1, "modelo")}
+
+{_figura("recomendacao_metricas.png", "Próximo item: popularidade × Apriori × aleatório", com_figuras)}
+
+Nas {recomendacao.n_clientes} cestas de teste, o HitRate@5 da popularidade é
+{_pct(recomendacao.metricas.loc["Popularidade", "hit5"], 1)}; o Apriori +
+popularidade fica em {_pct(hit5_apriori, 1)} — um ganho de
+{_f(100 * ganho_hit5, 1)} pontos percentuais sobre a popularidade, mas
+{_f(100 * abs(hit5_apriori - hit5_aleatorio), 1)} pontos abaixo do aleatório
+({_pct(hit5_aleatorio, 1)}). No HitRate@1: popularidade
+{_pct(hit1_popularidade, 1)}, Apriori {_pct(hit1_apriori, 1)} e aleatório
+{_pct(hit1_aleatorio, 1)}. A cobertura das regras é
+{_pct(recomendacao.cobertura_regras, 1)} e a média de candidatos por cliente é
+{_f(recomendacao.candidatos_medios, 1)}. Não há evidência de ganho prático em
+recomendação; o aleatório é um baseline mais forte que as regras.
 
 1. **Não usar estas regras para bundles ou descontos.** A regra de maior lift
    (`{regra_maior_lift["regra"]}`) só supera o acaso em
@@ -553,9 +628,9 @@ percentuais. As regras de maior lift no treino:
   conclusões valem para ele, não para um e-commerce real.
 - O teste nulo assume escolha uniforme dentro de cada tamanho de cesta; é um
   modelo plausível e reproduzível, não a única explicação possível.
-- O holdout usa 50% dos clientes (~295) e um único split com semente 7; um único
-  split tem ruído, mas a ausência de correlação treino × teste e os p-valores do
-  nulo contam a mesma história.
+- O holdout usa 50% dos clientes (~295). O split principal usa a semente 7 e o
+  estudo repete o procedimento em vários splits; a ausência de correlação
+  treino × teste e os p-valores do nulo contam a mesma história.
 - Apriori é sensível a `min_support`; os resultados de suporte, confiança e lift
   são cálculos exatos sobre a matriz, mas a seleção de regras é uma decisão
   humana.

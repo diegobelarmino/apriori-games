@@ -55,6 +55,17 @@ def test_validacao(analise):
     assert resumo["lift_teste_medio"] == pytest.approx(1.29, abs=0.02)
 
 
+def test_splits_e_recomendacao(analise):
+    assert analise.validacao_splits is not None
+    assert analise.validacao_splits.shape == (3, 8)
+    assert analise.validacao_splits_resumo is not None
+    assert analise.validacao_splits_resumo["n_splits"] == 3
+    assert analise.recomendacao is not None
+    assert analise.recomendacao.metricas.shape == (3, 3)
+    assert "hit5_apriori" in analise.resumo()
+    assert "correlacao_media_splits" in analise.resumo()
+
+
 def test_pares(analise):
     pares = analise.pares
     assert pares["lift_marginal"].between(1.1, 1.4).all()
@@ -79,6 +90,9 @@ def test_tabelas_sem_nan(analise):
 def test_sem_validacao():
     resultado = executar(n_simulacoes=5, com_validacao=False)
     assert resultado.validacao is None
+    assert resultado.validacao_splits is None
+    assert resultado.validacao_splits_resumo is None
+    assert resultado.recomendacao is None
     assert resultado.resumo()["itemsets_oficial"] == 173
 
 

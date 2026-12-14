@@ -48,10 +48,11 @@ src/apriori_games/cestas.py        pivot booleana, tamanhos e probabilidades nul
 src/apriori_games/perfil.py        EDA, frequências, penetração e χ²
 src/apriori_games/regras.py        Apriori, regras, lift condicional, confiança nula
 src/apriori_games/nulo.py          simulação preservando tamanhos de cesta
-src/apriori_games/validacao.py     holdout e generalização
+src/apriori_games/validacao.py     holdout, múltiplos splits e generalização
+src/apriori_games/recomendacao.py  próximo item: popularidade × Apriori × aleatório
 src/apriori_games/experimentos.py  reprodução oficial e grade de suporte
 src/apriori_games/analise.py       execução completa
-src/apriori_games/graficos.py      16 figuras
+src/apriori_games/graficos.py      18 figuras
 src/apriori_games/relatorio.py     reports/relatorio.md
 src/apriori_games/cli.py           argparse
 ```
@@ -70,6 +71,9 @@ src/apriori_games/cli.py           argparse
   confiança; não confunda "lift" com "efeito prático".
 - O holdout usa uma semente fixa (7) e divide por cliente, nunca por compra.
   Dividir por compra vazaria o mesmo cliente para treino e teste.
+- A recomendação esconde um jogo comprado e ranqueia candidatos; compare com
+  popularidade **e** com aleatório. O aleatório costuma ser um baseline forte
+  quando as cestas são grandes — ignorá-lo exagera o valor das regras.
 - O suporte mínimo de 0,35 não encontra triplos; baixar para 0,25 gera 3.189
   triplos e explosão combinatória. Não aumente a grade sem medir o custo.
 - A resolução oficial tem comentário de convicção 7, mas código 1,6. O projeto
