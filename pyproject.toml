@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apriori-games"
+version = "0.1.0"
+description = "Regras de associação com Apriori em compras de games: reprodução crítica, teste nulo e validação em holdout"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Diego Belarmino" }]
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "matplotlib>=3.9",
+  "scipy>=1.13",
+  "mlxtend>=0.23",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+notebook = ["nbconvert>=7.16", "ipykernel>=6.29"]
+
+[project.scripts]
+apriori-games = "apriori_games.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/diegobelarmino/apriori-games"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+apriori_games = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# O relatório é um template longo; quebrar cada f-string pioraria a leitura.
+"src/apriori_games/relatorio.py" = ["E501"]
